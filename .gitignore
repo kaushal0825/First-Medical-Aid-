@@ -1,0 +1,31 @@
+# C++ build output
+module1_triage_core/build/
+cmake-build-*/
+*.o
+*.a
+*.so
+*.dll
+*.exe
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+dist/
+
+# Node / Vite
+node_modules/
+**/node_modules/
+module3_routing_proxy/dist/
+module4_web_gui/dist/
+.env
+.env.*.local
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

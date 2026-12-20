@@ -1,0 +1,24 @@
+FROM node:22-bookworm AS build
+RUN apt-get update && apt-get install -y --no-install-recommends cmake g++ make && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY module1_triage_core ./module1_triage_core
+RUN cmake -S module1_triage_core -B module1_triage_core/build -DCMAKE_BUILD_TYPE=Release && cmake --build module1_triage_core/build --parallel
+COPY module2_data_nlp_pipeline/data ./module2_data_nlp_pipeline/data
+COPY module3_routing_proxy/package*.json ./module3_routing_proxy/
+WORKDIR /app/module3_routing_proxy
+RUN npm install --no-audit --no-fund
+COPY module3_routing_proxy/tsconfig.json ./
+COPY module3_routing_proxy/src ./src
+RUN npm run build
+
+FROM node:22-bookworm-slim AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
+ENV NODE_ENV=production PORT=8080 PYTHON_BIN=python3
+WORKDIR /app
+COPY --from=build /app/module1_triage_core/build/triage_cli ./module1_triage_core/build/triage_cli
+COPY --from=build /app/module2_data_nlp_pipeline/data ./module2_data_nlp_pipeline/data
+COPY module2_data_nlp_pipeline/src ./module2_data_nlp_pipeline/src
+COPY --from=build /app/module3_routing_proxy/dist ./module3_routing_proxy/dist
+WORKDIR /app/module3_routing_proxy
+EXPOSE 8080
+CMD ["node", "dist/src/server.js"]
